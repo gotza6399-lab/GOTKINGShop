@@ -1116,7 +1116,7 @@
       const sub = document.getElementById('os-status-sub');
 
       gIcon.innerHTML = g?.img ? `<img src="${g.img}" alt="${o.gameName}" class="w-full h-full object-cover rounded-2xl" />` : icon;
-      if (o.status === 'สำเร็จ') {
+      if (o.status === 'สำเร็จ' || o.status === 'เติมสำเร็จ') {
         glow.className = 'absolute inset-0 rounded-3xl bg-emerald-500/25 blur-xl';
         gIcon.className = `relative w-20 h-20 rounded-2xl overflow-hidden bg-gradient-to-br ${grad} border-2 border-emerald-500 flex items-center justify-center text-4xl shadow-lg`;
         dot.className = 'absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-emerald-500 text-zinc-950 flex items-center justify-center text-sm font-black border-2 border-zinc-950';
@@ -1815,18 +1815,35 @@ window.GOTKING_API_BASE = 'https://gotking-backend.onrender.com';
         } else if (data.verification && data.verification.verified === false) {
           alert('⚠️ ตรวจสอบสลิปไม่ผ่าน: ' + (data.verification.message || 'กรุณาแนบสลิปโอนเงินจริงให้ชัดเจน'));
         } else if (data.aimup) {
+          const titleEl = document.getElementById('os-status-title');
+          const subEl = document.getElementById('os-status-sub');
+          const badgeEl = document.getElementById('os-status-badge');
+          if (titleEl) {
+            titleEl.textContent = 'เติมสำเร็จ';
+            titleEl.className = 'text-xl font-extrabold text-emerald-400';
+          }
+          if (subEl) {
+            subEl.textContent = 'รายการเติมเข้าเกมเรียบร้อยแล้ว';
+          }
+          if (badgeEl) {
+            badgeEl.textContent = '✓';
+            badgeEl.className = badgeEl.className.replace(/bg-amber-\d+/g, 'bg-emerald-500');
+          }
           try {
-            const ord = state.orders && state.orders[0];
-            if (ord) {
-              ord.status = 'เติมสำเร็จ';
-              saveState();
-              if (typeof openOrderStatus === 'function') openOrderStatus(ord.id);
-              if (typeof renderOrders === 'function') renderOrders();
-            } else {
-              const t = document.getElementById('os-status-title');
-              if (t) { t.textContent = 'เติมสำเร็จ'; t.className = 'text-xl font-extrabold text-emerald-400'; }
+            const raw = localStorage.getItem('gotking_store_state_v1') || localStorage.getItem('store_state');
+            if (raw) {
+              const stObj = JSON.parse(raw);
+              if (stObj && Array.isArray(stObj.orders) && stObj.orders[0]) {
+                stObj.orders[0].status = 'สำเร็จ';
+                localStorage.setItem('gotking_store_state_v1', JSON.stringify(stObj));
+              }
             }
           } catch (e) {}
+          if (typeof state !== 'undefined' && state.orders && state.orders[0]) {
+            state.orders[0].status = 'สำเร็จ';
+            if (typeof saveState === 'function') saveState();
+            if (typeof renderOrders === 'function') renderOrders();
+          }
           // ซ่อน popup ชื่อร้านส่งจากลูกค้า
         } else if (data.note) {
           alert('ℹ️ ' + data.note);
