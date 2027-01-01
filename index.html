@@ -1882,20 +1882,20 @@ window.resolveAimupSku = function(game, pkgName) {
 (() => {
   const BASE = window.GOTKING_API_BASE || 'https://gotking-backend.onrender.com';
 
-  // 1. Send new signups to central backend (best-effort)
-  document.addEventListener('submit', (e) => {
-    const form = e.target;
-    if (!form) return;
-    const emailInput = form.querySelector('#auth-email, #reg-email, input[type="email"]');
-    const nameInput = form.querySelector('#auth-name, #reg-name, input[name="name"]');
-    const email = emailInput ? emailInput.value.trim() : '';
-    const name = nameInput ? nameInput.value.trim() : '';
-    if (email) {
-      fetch(BASE + '/api/users/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: name || email.split('@')[0], email })
-      }).catch(() => {});
+  // 1. Send new signups (both email & username) to central backend
+  document.addEventListener('click', (e) => {
+    if (e.target && e.target.closest && e.target.closest('#btn-auth-submit')) {
+      const nameWrap = document.getElementById('auth-name-wrap');
+      const isRegister = nameWrap && !nameWrap.classList.contains('hidden');
+      const email = (document.getElementById('auth-email')?.value || '').trim();
+      const name = (document.getElementById('auth-name')?.value || '').trim();
+      if (isRegister && email) {
+        fetch(BASE + '/api/users/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: name || email.split('@')[0], email })
+        }).catch(() => {});
+      }
     }
   }, true);
 
