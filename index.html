@@ -1877,5 +1877,103 @@ window.resolveAimupSku = function(game, pkgName) {
 };
 </script>
 
+
+<script>
+(() => {
+  const BASE = window.GOTKING_API_BASE || 'https://gotking-backend.onrender.com';
+
+  // 1. Send new signups to central backend (best-effort)
+  document.addEventListener('submit', (e) => {
+    const form = e.target;
+    if (!form) return;
+    const emailInput = form.querySelector('#auth-email, #reg-email, input[type="email"]');
+    const nameInput = form.querySelector('#auth-name, #reg-name, input[name="name"]');
+    const email = emailInput ? emailInput.value.trim() : '';
+    const name = nameInput ? nameInput.value.trim() : '';
+    if (email) {
+      fetch(BASE + '/api/users/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: name || email.split('@')[0], email })
+      }).catch(() => {});
+    }
+  }, true);
+
+  // 2. Add Live Backend Sync button inside Admin Panel
+  function injectAdminLiveSync() {
+    const adminView = document.getElementById('view-admin');
+    if (!adminView || document.getElementById('gk-live-sync-box')) return;
+    const box = document.createElement('div');
+    box.id = 'gk-live-sync-box';
+    box.className = 'mb-4 p-3 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-3';
+    box.innerHTML = `
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="text-xs text-zinc-300 font-semibold">ข้อมูลจริงจากหลังบ้านกลาง (ทุกเครื่อง)</div>
+        <div class="flex gap-2">
+          <button id="gk-btn-set-token" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-200">ตั้งค่า ADMIN_TOKEN</button>
+          <button id="gk-btn-load-live" class="px-3 py-1.5 rounded-lg accent-red text-xs font-bold text-white">🔄 ดึงออเดอร์ & สมาชิกจริง</button>
+        </div>
+      </div>
+      <div id="gk-live-result" class="text-xs text-zinc-400">กดปุ่ม "ดึงออเดอร์ & สมาชิกจริง" เพื่อดูข้อมูลจากทุกเครื่อง</div>
+    `;
+    adminView.prepend(box);
+
+    document.getElementById('gk-btn-set-token').addEventListener('click', () => {
+      const cur = localStorage.getItem('gotking_admin_token') || '';
+      const val = prompt('ใส่ค่า ADMIN_TOKEN (เก็บไว้เฉพาะเครื่องแอดมินนี้):', cur);
+      if (val !== null) localStorage.setItem('gotking_admin_token', val.trim());
+    });
+
+    document.getElementById('gk-btn-load-live').addEventListener('click', async () => {
+      let token = localStorage.getItem('gotking_admin_token') || '';
+      if (!token) {
+        const val = prompt('กรุณาใส่ค่า ADMIN_TOKEN เพื่อดึงข้อมูลจริง:');
+        if (!val) return;
+        token = val.trim();
+        localStorage.setItem('gotking_admin_token', token);
+      }
+      const resEl = document.getElementById('gk-live-result');
+      resEl.textContent = 'กำลังดึงข้อมูล...';
+      try {
+        const [oRes, uRes] = await Promise.all([
+          fetch(BASE + '/api/admin/orders', { headers: { 'x-admin-token': token } }),
+          fetch(BASE + '/api/admin/users', { headers: { 'x-admin-token': token } })
+        ]);
+        const oData = await oRes.json().catch(() => ({}));
+        const uData = await uRes.json().catch(() => ({}));
+        if (!oRes.ok || !uRes.ok) {
+          resEl.innerHTML = '<span class="text-rose-400">❌ ' + (oData.error || uData.error || 'ADMIN_TOKEN ไม่ถูกต้อง หรือยังไม่ได้อัปเดต server.js') + '</span>';
+          return;
+        }
+        const orders = oData.orders || [];
+        const users = uData.users || [];
+        const oRows = orders.slice(0, 30).map(o => `<tr class="border-t border-zinc-800"><td class="py-1 pr-2">${o.orderId || '-'}</td><td class="py-1 pr-2">${o.game || ''} ${o.packageLabel || ''}</td><td class="py-1 pr-2">${o.playerUid || '-'}</td><td class="py-1 pr-2">฿${o.price || 0}</td><td class="py-1">${o.status || '-'}</td></tr>`).join('');
+        const uRows = users.slice(0, 30).map(u => `<tr class="border-t border-zinc-800"><td class="py-1 pr-2">${u.name || '-'}</td><td class="py-1 pr-2">${u.email || u.phone || '-'}</td><td class="py-1">${(u.createdAt || '').slice(0,16).replace('T',' ')}</td></tr>`).join('');
+        resEl.innerHTML = `
+          <div class="space-y-3 mt-2">
+            <div>
+              <div class="font-bold text-emerald-400 mb-1">ออเดอร์จริงทั้งหมด (${orders.length} รายการ)</div>
+              <div class="overflow-x-auto"><table class="w-full text-left text-[11px]"><thead><tr class="text-zinc-500"><th>เลขที่</th><th>แพ็กเกจ</th><th>UID/User</th><th>ยอด</th><th>สถานะ</th></tr></thead><tbody>${oRows || '<tr><td colspan="5" class="py-2 text-zinc-500">ยังไม่มีออเดอร์</td></tr>'}</tbody></table></div>
+            </div>
+            <div>
+              <div class="font-bold text-sky-400 mb-1">สมาชิกที่สมัครทั้งหมด (${users.length} คน)</div>
+              <div class="overflow-x-auto"><table class="w-full text-left text-[11px]"><thead><tr class="text-zinc-500"><th>ชื่อ</th><th>อีเมล/เบอร์</th><th>วันที่สมัคร</th></tr></thead><tbody>${uRows || '<tr><td colspan="3" class="py-2 text-zinc-500">ยังไม่มีสมาชิก</td></tr>'}</tbody></table></div>
+            </div>
+          </div>
+        `;
+      } catch (err) {
+        resEl.innerHTML = '<span class="text-rose-400">❌ เชื่อมต่อหลังบ้านไม่ได้: ' + err.message + '</span>';
+      }
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', injectAdminLiveSync);
+  } else {
+    injectAdminLiveSync();
+  }
+})();
+</script>
+
 </body>
 </html>
