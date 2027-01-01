@@ -647,6 +647,17 @@
           <option value="kbank">ธนาคารกสิกรไทย (0563504897)</option>
         </select>
         <div id="co-payment-details" class="mt-2.5 p-3 rounded-xl bg-zinc-900/90 border border-zinc-800 text-xs"></div>
+        <div class="mt-2.5 p-3 rounded-xl bg-zinc-900/70 border border-dashed border-zinc-700 text-xs">
+          <label for="co-slip-file" class="flex items-center justify-between cursor-pointer gap-2">
+            <div>
+              <div class="font-semibold text-white">แนบสลิปโอนเงิน (ตรวจผ่าน SlipOK)</div>
+              <div id="co-slip-status" class="text-[11px] text-zinc-400 mt-0.5">ยังไม่ได้เลือกไฟล์สลิป</div>
+            </div>
+            <span class="px-2.5 py-1.5 rounded-lg bg-rose-600/20 text-rose-300 border border-rose-500/30 font-semibold shrink-0">เลือกรูปสลิป</span>
+          </label>
+          <input id="co-slip-file" type="file" accept="image/*" class="hidden" />
+          <img id="co-slip-preview" class="hidden mt-2 max-h-36 rounded-lg border border-zinc-800 mx-auto object-contain" alt="ตัวอย่างสลิป" />
+        </div>
       </div>
       <div class="space-y-1.5 text-xs border-t border-zinc-800 pt-3">
         <div class="flex justify-between">
@@ -1742,6 +1753,58 @@ window.GOTKING_API_BASE = 'https://gotking-backend.onrender.com';
   } catch (e) {
     console.warn('[GOTKING Backend] offline or waking up:', e.message);
   }
+})();
+</script>
+
+
+<script>
+(function() {
+  let latestSlipBase64 = '';
+  document.addEventListener('change', (e) => {
+    if (e.target && e.target.id === 'co-slip-file') {
+      const file = e.target.files && e.target.files[0];
+      const statusEl = document.getElementById('co-slip-status');
+      const prevEl = document.getElementById('co-slip-preview');
+      if (!file) { latestSlipBase64 = ''; return; }
+      if (statusEl) statusEl.textContent = 'กำลังอ่านไฟล์: ' + file.name;
+      const reader = new FileReader();
+      reader.onload = () => {
+        latestSlipBase64 = reader.result || '';
+        if (prevEl) { prevEl.src = latestSlipBase64; prevEl.classList.remove('hidden'); }
+        if (statusEl) statusEl.textContent = 'พร้อมส่งตรวจสลิป: ' + file.name;
+      };
+      reader.readAsDataURL(file);
+    }
+  });
+
+  document.addEventListener('click', async (e) => {
+    if (e.target && e.target.id === 'btn-confirm-order') {
+      const base = window.GOTKING_API_BASE || 'https://gotking-backend.onrender.com';
+      const netText = (document.getElementById('co-net')?.textContent || '').replace(/[^0-9.]/g, '');
+      const price = parseFloat(netText) || 0;
+      const uid = document.getElementById('co-player-id')?.value || '';
+      const pkgLabel = document.getElementById('co-pkg-name')?.textContent || '';
+      const gameName = document.getElementById('co-game-name')?.textContent || '';
+      try {
+        const res = await fetch(base + '/api/orders/create', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            sku: pkgLabel || 'pending-sku-map',
+            game: gameName,
+            packageLabel: pkgLabel,
+            price,
+            playerUid: uid,
+            slipPayload: latestSlipBase64 || null
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        console.log('[GOTKING Order API]', data);
+      } catch (err) {
+        console.warn('[GOTKING Order API] failed:', err.message);
+      }
+    }
+  }, true);
 })();
 </script>
 
