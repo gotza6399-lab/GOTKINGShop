@@ -1830,12 +1830,12 @@ window.GOTKING_API_BASE = 'https://gotking-backend.onrender.com';
             badgeEl.className = badgeEl.className.replace(/bg-amber-\d+/g, 'bg-emerald-500');
           }
           try {
-            const raw = localStorage.getItem('gotking_store_state_v1') || localStorage.getItem('store_state');
+            const raw = localStorage.getItem('gotking_store_state_v2') || localStorage.getItem('store_state');
             if (raw) {
               const stObj = JSON.parse(raw);
               if (stObj && Array.isArray(stObj.orders) && stObj.orders[0]) {
                 stObj.orders[0].status = 'สำเร็จ';
-                localStorage.setItem('gotking_store_state_v1', JSON.stringify(stObj));
+                localStorage.setItem('gotking_store_state_v2', JSON.stringify(stObj));
               }
             }
           } catch (e) {}
