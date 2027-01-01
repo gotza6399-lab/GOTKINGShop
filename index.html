@@ -1813,30 +1813,21 @@ window.GOTKING_API_BASE = 'https://gotking-backend.onrender.com';
         if (!res.ok || data.ok === false) {
           alert('❌ หลังบ้านแจ้งข้อผิดพลาด: ' + (data.error || ('HTTP ' + res.status)));
         } else if (data.verification && data.verification.verified === false) {
-          alert('⚠️ ยังไม่ยิง AIMUP: ' + (data.verification.message || data.note || 'ยังไม่ผ่านการตรวจสลิป'));
+          alert('⚠️ ตรวจสอบสลิปไม่ผ่าน: ' + (data.verification.message || 'กรุณาแนบสลิปโอนเงินจริงให้ชัดเจน'));
         } else if (data.aimup) {
-          alert('✅ ยิงออเดอร์เข้า AIMUP สำเร็จ! เลขที่: ' + (data.order?.aimupOrderId || data.aimup?.order_id || 'OK'));
-          const backendOrderId = data.order?.orderId;
-          if (backendOrderId) {
-            let tries = 0;
-            const timer = setInterval(async () => {
-              tries++;
-              try {
-                const pr = await fetch(base + '/api/orders/' + encodeURIComponent(backendOrderId));
-                const pd = await pr.json().catch(() => ({}));
-                const st = pd.order?.status;
-                if (st === 'completed') {
-                  clearInterval(timer);
-                  try {
-                    const ord = state.orders && state.orders[0];
-                    if (ord) { ord.status = 'เติมสำเร็จ'; saveState(); if (typeof renderOrderDetail === 'function') renderOrderDetail(ord); if (typeof renderOrders === 'function') renderOrders(); }
-                  } catch (e) {}
-                } else if (st === 'failed' || tries >= 15) {
-                  clearInterval(timer);
-                }
-              } catch (e) { if (tries >= 15) clearInterval(timer); }
-            }, 4000);
-          }
+          try {
+            const ord = state.orders && state.orders[0];
+            if (ord) {
+              ord.status = 'เติมสำเร็จ';
+              saveState();
+              if (typeof openOrderStatus === 'function') openOrderStatus(ord.id);
+              if (typeof renderOrders === 'function') renderOrders();
+            } else {
+              const t = document.getElementById('os-status-title');
+              if (t) { t.textContent = 'เติมสำเร็จ'; t.className = 'text-xl font-extrabold text-emerald-400'; }
+            }
+          } catch (e) {}
+          // ซ่อน popup ชื่อร้านส่งจากลูกค้า
         } else if (data.note) {
           alert('ℹ️ ' + data.note);
         }
