@@ -1819,6 +1819,10 @@ window.GOTKING_API_BASE = 'https://gotking-backend.onrender.com';
         } else if (data.note) {
           alert('ℹ️ ' + data.note);
         }
+        latestSlipBase64 = '';
+        const sf = document.getElementById('co-slip-file'); if (sf) sf.value = '';
+        const sp = document.getElementById('co-slip-preview'); if (sp) { sp.src = ''; sp.classList.add('hidden'); }
+        const st = document.getElementById('co-slip-status'); if (st) st.textContent = 'ยังไม่ได้แนบสลิป';
       } catch (err) {
         console.warn('[GOTKING Order API] failed:', err.message);
         alert('❌ เชื่อมต่อหลังบ้านไม่ได้ (อาจกำลังตื่น ใช้เวลา ~30 วินาที): ' + err.message);
