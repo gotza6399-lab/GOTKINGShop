@@ -1778,11 +1778,11 @@ window.GOTKING_API_BASE = 'https://gotking-backend.onrender.com';
   });
 
   document.addEventListener('click', async (e) => {
-    if (e.target && e.target.id === 'btn-confirm-order') {
+    if (e.target && e.target.closest && e.target.closest('#btn-confirm-order')) {
       const base = window.GOTKING_API_BASE || 'https://gotking-backend.onrender.com';
       const netText = (document.getElementById('co-net')?.textContent || '').replace(/[^0-9.]/g, '');
       const price = parseFloat(netText) || 0;
-      const uid = document.getElementById('co-player-id')?.value || '';
+      const uid = (document.getElementById('co-uid-input')?.value || document.getElementById('co-player-id')?.value || '').trim();
       const pkgLabel = document.getElementById('co-pkg-name')?.textContent || '';
       const gameName = document.getElementById('co-game-name')?.textContent || '';
       try {
